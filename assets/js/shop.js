@@ -5,12 +5,13 @@
   let collectionGroups = [];
   const CONTACT_PHONE = '+374 44 15 25 45';
   const CONTACT_TEL = '+37444152545';
+  const MIN_ORDER = 20000;
   const money = value => `${new Intl.NumberFormat('fr-FR').format(Math.round(value)).replace(/\u202f/g,' ')} AMD`;
   const productMoney = value => `${new Intl.NumberFormat('fr-FR').format(Math.round(value)).replace(/\u202f/g,' ')} AMD`;
   const qLabel = (q, product) => {
     const measure = product.measure || { amount: 1, label: product.unit || 'հատ', decimals: 0 };
     const amount = q * measure.amount;
-    const value = measure.decimals ? amount.toFixed(measure.decimals) : String(Math.round(amount));
+    const value = measure.decimals ? amount.toFixed(measure.decimals).replace(/\.?0+$/, '').replace('.', ',') : String(Math.round(amount));
     return `${value} ${measure.label}`;
   };
   const escapeHtml = text => String(text).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -20,7 +21,7 @@
   const showAll = incoming.get('all') === '1';
   const saved = (() => { try { return JSON.parse(localStorage.getItem(STORAGE)) || {}; } catch { return {}; } })();
   const state = {
-    category: showAll ? 'Ամբողջ տեսականին' : (incoming.get('category') || saved.category || 'Ամբողջ տեսականին'), collection:showAll ? '' : (incoming.get('collection') || saved.collection || ''), query:showAll ? '' : (incoming.get('q') || ''), sort:saved.sort || 'recommended', view:saved.view || 'grid', favorites:new Set(saved.favorites || []),
+    category: (showAll || incoming.has('q')) ? 'Ամբողջ տեսականին' : (incoming.get('category') || saved.category || 'Ամբողջ տեսականին'), collection:(showAll || incoming.has('q')) ? '' : (incoming.get('collection') || saved.collection || ''), query:incoming.get('q') || '', sort:saved.sort || 'recommended', view:saved.view || 'grid', favorites:new Set(saved.favorites || []),
     cart: saved.cart || {},
     chosen:{}, filters:showAll?{origin:[],discount:false,seasonal:false,available:true,maxPrice:35000}:{origin:saved.filters?.origin || [],discount:!!saved.filters?.discount,seasonal:!!saved.filters?.seasonal,available:saved.filters?.available !== false,maxPrice:saved.filters?.maxPrice || 35000}, favoritesOnly:showAll?false:incoming.get('favorites') === '1'
   };
@@ -64,6 +65,7 @@
     return '•';
   }
   function categoryMatches(p) {
+    if(state.query) return true;
     if(state.favoritesOnly) return state.favorites.has(p.id);
     if(state.category==='Ամբողջ տեսականին') return true;
     if(state.category==='Սեզոնային առաջարկներ') return p.badge==='Սեզոնային';
@@ -95,7 +97,9 @@
   function badgeClass(p){return p.badge==='Զեղչ'?' discount':'';}
   function renderCard(p) {
     const chosen=state.chosen[p.id] ?? state.cart[p.id] ?? p.min; const inCart=!!state.cart[p.id];
-    return `<article class="shop-product-card" data-product="${p.id}"><div class="shop-product-media"><img src="${p.image}" width="600" height="600" alt="${escapeHtml(p.name)}" loading="lazy">${p.badge?`<span class="product-badge${badgeClass(p)}">${escapeHtml(p.badge)}</span>`:''}<button class="shop-favorite ${state.favorites.has(p.id)?'is-active':''}" type="button" data-favorite="${p.id}" aria-label="${state.favorites.has(p.id)?'Հեռացնել սիրելիներից':'Ավելացնել սիրելիներին'}">${state.favorites.has(p.id)?'♥':'♡'}</button></div><div class="shop-product-info"><h3 title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h3><p class="shop-product-origin">${escapeHtml(p.origin)}${p.available?'':' · Սպառված'}</p><p class="shop-product-price"><b>${productMoney(p.price * chosen)}</b>${p.oldPrice?`<del>${productMoney(p.oldPrice * chosen)}</del>`:''}</p><div class="product-quantity"><button type="button" data-qty="minus" data-id="${p.id}" aria-label="Նվազեցնել">−</button><output>${qLabel(chosen,p)}</output><button type="button" data-qty="plus" data-id="${p.id}" aria-label="Ավելացնել">+</button></div><button class="product-add ${inCart?'is-added':''}" type="button" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?(inCart?'✓ Զամբյուղում է':'🛒 Ավելացնել զամբյուղ'):'Սպառված է'}</button></div></article>`;
+    const fishInfo = p.isFish ? `<p class="product-fish-details"><b>${productMoney(p.price)} / կգ</b><span>Մեկ ձկան քաշը՝ ${escapeHtml(p.fishWeightRange)}</span></p>` : '';
+    const priceCaption = p.isFish ? '<small class="price-caption">Ընտրված քաշի հաշվարկը</small>' : '';
+    return `<article class="shop-product-card${p.isFish?' is-fish':''}" data-product="${p.id}"><div class="shop-product-media"><img src="${p.image}" width="600" height="600" alt="${escapeHtml(p.name)}" loading="lazy">${p.badge?`<span class="product-badge${badgeClass(p)}">${escapeHtml(p.badge)}</span>`:''}<button class="shop-favorite ${state.favorites.has(p.id)?'is-active':''}" type="button" data-favorite="${p.id}" aria-label="${state.favorites.has(p.id)?'Հեռացնել սիրելիներից':'Ավելացնել սիրելիներին'}">${state.favorites.has(p.id)?'♥':'♡'}</button></div><div class="shop-product-info"><h3 title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h3><p class="shop-product-origin">${escapeHtml(p.origin)}${p.available?'':' · Սպառված'}</p>${fishInfo}<p class="shop-product-price">${priceCaption}<b>${productMoney(p.price * chosen)}</b>${p.oldPrice?`<del>${productMoney(p.oldPrice * chosen)}</del>`:''}</p><div class="product-quantity"><button type="button" data-qty="minus" data-id="${p.id}" aria-label="Նվազեցնել">−</button><output>${qLabel(chosen,p)}</output><button type="button" data-qty="plus" data-id="${p.id}" aria-label="Ավելացնել">+</button></div><button class="product-add ${inCart?'is-added':''}" type="button" data-add="${p.id}" ${p.available?'':'disabled'}>${p.available?(inCart?'✓ Զամբյուղում է':'🛒 Ավելացնել զամբյուղ'):'Սպառված է'}</button></div></article>`;
   }
   function renderCollectionCard(collection) {
     const calculatedTotal = collection.productIds.reduce((sum, id) => sum + (byId[id]?.price || 0), 0);
@@ -135,7 +139,7 @@
     loadMore.hidden = visible.length >= result.length;
     loadMore.textContent = `Բեռնել ավելին (${result.length - visible.length})`;
     const activeCollection = collectionGroups.find(collection => collection.id === state.collection);
-    el('result-count').textContent=`${result.length} ապրանք`; el('result-title').textContent=activeCollection?.name || (state.favoritesOnly?'Սիրելի ապրանքներ':state.category==='Ամբողջ տեսականին'?'Բոլոր ապրանքները':state.category);
+    el('result-count').textContent=`${result.length} ապրանք`; el('result-title').textContent=state.query?`Որոնման արդյունքներ՝ «${state.query}»`:activeCollection?.name || (state.favoritesOnly?'Սիրելի ապրանքներ':state.category==='Ամբողջ տեսականին'?'Բոլոր ապրանքները':state.category);
     document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('is-active',b.dataset.view===state.view)); renderActiveFilters();
     if(announce) toast(result.length?`Գտնվեց ${result.length} ապրանք`:'Համապատասխան ապրանք չգտնվեց');
   }
@@ -170,8 +174,26 @@
     ].join('\n').slice(0, 4000);
   }
   function updateCartUI() {
-    const {count,total}=cartMetrics(), remain=Math.max(0,20000-total), percent=Math.min(100,total/20000*100); document.querySelectorAll('[data-cart-count]').forEach(n=>n.textContent=count); document.querySelectorAll('[data-cart-total]').forEach(n=>n.textContent=money(total));
-    const msg=total>=20000?'Քո պատվերի առաքումն անվճար է։':`Ավելացրու ևս <b>${money(remain)}</b> և ստացիր անվճար առաքում։`; document.querySelectorAll('[data-delivery-message]').forEach(n=>n.innerHTML=msg); document.querySelectorAll('.free-progress>div span,.drawer-progress>div i,.dock-delivery>div i').forEach(n=>n.style.width=`${percent}%`); el('mobile-cart-dock').hidden=count===0; renderCartDrawer(); save();
+    const {count,total}=cartMetrics(), remain=Math.max(0,MIN_ORDER-total), percent=Math.min(100,total/MIN_ORDER*100); document.querySelectorAll('[data-cart-count]').forEach(n=>n.textContent=count); document.querySelectorAll('[data-cart-total]').forEach(n=>n.textContent=money(total));
+    const msg=total>=MIN_ORDER?'Պատվերը պատրաստ է հաստատման․ առաքումն անվճար է։':`Պատվերի նվազագույնը <b>${money(MIN_ORDER)}</b> է։ Ավելացրու ևս <b>${money(remain)}</b>։`; document.querySelectorAll('[data-delivery-message]').forEach(n=>n.innerHTML=msg); document.querySelectorAll('.free-progress>div span,.drawer-progress>div i,.dock-delivery>div i').forEach(n=>n.style.width=`${percent}%`); el('mobile-cart-dock').hidden=count===0; renderCartDrawer(); syncOrderEligibility(); save();
+  }
+  function syncOrderEligibility() {
+    const form = el('guest-order-form');
+    if (!form) return;
+    const submit = form.querySelector('button[type=submit]');
+    const status = el('order-status');
+    const {count,total} = cartMetrics();
+    const eligible = count > 0 && total >= MIN_ORDER;
+    const sending = submit.dataset.sending === 'true';
+    submit.disabled = sending || !eligible;
+    if (!sending) submit.textContent = eligible ? 'Հաստատել պատվերը' : `Նվազագույնը՝ ${money(MIN_ORDER)}`;
+    if (!sending && !status.classList.contains('is-success') && !status.classList.contains('is-error')) {
+      status.textContent = !count
+        ? `Պատվերի նվազագույն գումարը ${money(MIN_ORDER)} է։`
+        : eligible
+          ? 'Հեռախոսահամարը պարտադիր է, մեկնաբանությունը՝ ոչ։'
+          : `Պատվերը հաստատելու համար ավելացրու ևս ${money(MIN_ORDER - total)}։`;
+    }
   }
   function renderCartDrawer() {
     const entries=Object.entries(state.cart).filter(([id,q])=>byId[id]&&q>0); el('cart-items').innerHTML=entries.length?entries.map(([id,q])=>{const p=byId[id];return `<article class="drawer-cart-item"><img src="${p.image}" width="68" height="68" alt=""><div><h3>${escapeHtml(p.name)}</h3><p>${qLabel(q,p)} · ${money(p.price*q)}</p></div><div><button type="button" data-cart-minus="${id}" aria-label="Նվազեցնել">−</button><button type="button" data-cart-plus="${id}" aria-label="Ավելացնել">+</button></div></article>`;}).join(''):'<div class="catalog-empty"><h2>Զամբյուղը դատարկ է</h2><p>Ավելացրու քեզ անհրաժեշտ մթերքները։</p></div>';
@@ -208,7 +230,7 @@
       collectionGroups = catalog.collections || [];
       byId = Object.fromEntries(products.map(product => [product.id, product]));
       if (state.collection && !collectionGroups.some(collection => collection.id === state.collection)) state.collection = '';
-      state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id, quantity]) => byId[id] && quantity > 0));
+      state.cart = Object.fromEntries(Object.entries(state.cart).filter(([id, quantity]) => byId[id] && quantity > 0).map(([id, quantity]) => [id, Math.max(byId[id].min, Number(quantity) || byId[id].min)]));
       state.favorites = new Set([...state.favorites].filter(id => byId[id]));
       categories = [['Ամբողջ տեսականին','⌂'], ...catalog.categories.map(category => [category.name, '•'])];
       if (!categories.some(([name]) => /հավաքած|զամբյուղ/i.test(name))) categories.push(['Հավաքածուներ', '🎁']);
@@ -262,8 +284,9 @@
     const remove=e.target.closest('[data-remove-filter]');if(remove){const key=remove.dataset.removeFilter;if(key==='collection')state.collection='';else if(key==='query'){state.query='';search.value='';}else if(key.startsWith('origin:'))state.filters.origin=state.filters.origin.filter(v=>v!==key.split(':')[1]);else if(key==='price')state.filters.maxPrice=35000;else state.filters[key]=false;syncFilterForm();renderProducts();save();return;}
     if(e.target.closest('[data-toast]')){toast(e.target.closest('[data-toast]').dataset.toast);return;}
   });
-  document.querySelector('.catalog-search').addEventListener('submit',e=>{e.preventDefault();state.query=search.value.trim();renderProducts({announce:true});save();});
-  search.addEventListener('input',()=>{state.query=search.value.trim();visibleLimit=PAGE_SIZE;renderProducts();});
+  function applyGlobalSearch(value,{announce=false}={}){state.query=value.trim();if(state.query){state.category='Ամբողջ տեսականին';state.collection='';state.favoritesOnly=false;}visibleLimit=PAGE_SIZE;renderNavigation();renderProducts({announce});save();}
+  document.querySelector('.catalog-search').addEventListener('submit',e=>{e.preventDefault();applyGlobalSearch(search.value,{announce:true});});
+  search.addEventListener('input',()=>applyGlobalSearch(search.value));
   el('sort-select').value=state.sort; el('sort-select').addEventListener('change',e=>{state.sort=e.target.value;visibleLimit=PAGE_SIZE;renderProducts();save();});
   el('filter-open').addEventListener('click',()=>{syncFilterForm();el('filter-dialog').showModal();});
   el('price-range').addEventListener('input',e=>el('price-output').textContent=money(e.target.value));
@@ -271,8 +294,17 @@
   el('filter-reset').addEventListener('click',()=>setTimeout(()=>{state.filters={origin:[],discount:false,seasonal:false,available:true,maxPrice:35000};syncFilterForm();},0));
   el('guest-order-form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (!cartMetrics().count) { toast('Զամբյուղը դատարկ է'); return; }
+    const metrics = cartMetrics();
+    if (!metrics.count) { toast('Զամբյուղը դատարկ է'); return; }
     const form = event.currentTarget;
+    const status = el('order-status');
+    if (metrics.total < MIN_ORDER) {
+      const remain = MIN_ORDER - metrics.total;
+      status.textContent = `Պատվերի նվազագույն գումարը ${money(MIN_ORDER)} է։ Ավելացրու ևս ${money(remain)}։`;
+      status.className = 'is-error';
+      toast(`Նվազագույն պատվերը՝ ${money(MIN_ORDER)}`);
+      return;
+    }
     const phone = form.phone.value.trim();
     const comment = form.comment.value.trim();
     form.phone.setCustomValidity(phone ? '' : 'Մուտքագրեք հեռախոսահամարը։');
@@ -282,9 +314,9 @@
       return;
     }
     const submit = form.querySelector('button[type=submit]');
-    const status = el('order-status');
     status.textContent = '';
     status.className = '';
+    submit.dataset.sending = 'true';
     submit.disabled = true;
     submit.textContent = 'Ուղարկվում է Telegram…';
     try {
@@ -305,8 +337,8 @@
       toast('Ուղարկումը չհաջողվեց։ Փորձեք կրկին։');
       console.error('Telegram order notification failed', error);
     } finally {
-      submit.disabled = false;
-      submit.textContent = 'Հաստատել պատվերը';
+      delete submit.dataset.sending;
+      syncOrderEligibility();
     }
   });
   el('guest-order-form').phone.addEventListener('input', event => event.currentTarget.setCustomValidity(''));

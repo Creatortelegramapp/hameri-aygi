@@ -38,9 +38,11 @@
 #order-status{min-height:20px;display:block;line-height:1.4}
 #order-status.is-error{padding:9px 11px;border-radius:9px;color:#8f211c;background:#fff0ee;text-align:left}
 #order-status.is-success{color:#2d6f18;font-weight:800}
-.guest-order-form button:disabled{cursor:wait;opacity:.65}
+.guest-order-form button:disabled{cursor:not-allowed;color:#66705f;background:#dfe5d8;opacity:1}
+.product-fish-details{margin:7px 0;padding:7px 9px;border:1px solid #dbe7cf;border-radius:9px;display:grid;gap:2px;color:#244d1b;background:#f5faef;line-height:1.25}.product-fish-details b{font-size:.86rem}.product-fish-details span{color:#687060;font-size:.73rem}.shop-product-price .price-caption{width:100%;color:#6f746b;font-size:.68rem;font-weight:700}.shop-product-card.is-fish .shop-product-price{margin-top:2px}.shop-product-card.is-fish .shop-product-price b{font-size:1.08rem}
 @media(max-width:767px){.load-more{width:100%;margin-top:18px}}
 @media(max-width:767px){
+  .product-fish-details{padding:6px 7px}.product-fish-details b{font-size:.76rem}.product-fish-details span{font-size:.66rem}
   .shop-product-origin{font-size:.82rem}
   .product-quantity output,.product-add{font-size:.82rem}
   .mobile-cart-dock small,.dock-delivery p,.mobile-cart-dock>button:first-child b,.dock-checkout{font-size:.78rem}

@@ -173,7 +173,8 @@
 
   qs('.search-form').addEventListener('submit', event => {
     event.preventDefault();
-    goToCatalog();
+    const query = qs('#site-search').value.trim();
+    query ? goToShop({ q: query }) : goToCatalog();
   });
   qs('#site-search').addEventListener('input', event => { qs('.search-clear').hidden = !event.target.value; });
   qs('.search-clear').addEventListener('click', () => {

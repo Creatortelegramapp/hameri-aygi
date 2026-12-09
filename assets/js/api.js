@@ -53,6 +53,20 @@
     return { amount, label: match[2], decimals: Number.isInteger(amount) ? 0 : 2 };
   };
 
+  const fishDetails = (description, categoryName) => {
+    const text = String(description || '').replace(/\s+/g, ' ');
+    const weight = text.match(/մեկ\s+ձկան\s+քաշը\s*[:՝]?\s*([\d.,]+)\s*[–—-]\s*([\d.,]+)\s*կգ/i);
+    const isFish = /ձկ|ձուկ/i.test(String(categoryName || '')) || Boolean(weight);
+    if (!isFish) return null;
+    const minimum = weight ? Number(weight[1].replace(',', '.')) : 0.5;
+    const maximum = weight ? Number(weight[2].replace(',', '.')) : null;
+    return {
+      minimum: Number.isFinite(minimum) && minimum > 0 ? minimum : 0.5,
+      maximum: Number.isFinite(maximum) && maximum > 0 ? maximum : null,
+      rangeLabel: weight ? `${weight[1].replace('.', ',')}–${weight[2].replace('.', ',')} կգ` : 'քաշով'
+    };
+  };
+
   const normalizeBadge = badges => {
     if (!Array.isArray(badges) || !badges.length) return '';
     const first = badges[0];
@@ -64,6 +78,7 @@
     const oldPrice = raw.new_price != null && Number(raw.price) > price ? Number(raw.price) : null;
     const categoryName = String(category?.name || 'Ապրանքներ');
     const local = categoryName.toLocaleLowerCase('hy-AM').includes('տեղական');
+    const fish = fishDetails(raw.description, categoryName);
     return {
       id: String(raw.id),
       apiId: Number(raw.id),
@@ -77,10 +92,12 @@
       }[raw.info?.image_key] || 'assets/images/optimized/fresh-basket-360.webp'),
       price,
       oldPrice,
-      unit: packageLabel(raw.description),
-      measure: packageMeasure(raw.description),
-      min: 1,
-      step: 1,
+      unit: fish ? 'կգ' : packageLabel(raw.description),
+      measure: fish ? { amount: 1, label: 'կգ', decimals: 2 } : packageMeasure(raw.description),
+      min: fish?.minimum || 1,
+      step: fish ? 0.5 : 1,
+      isFish: Boolean(fish),
+      fishWeightRange: fish?.rangeLabel || '',
       origin: local ? 'Հայաստան' : categoryName,
       local,
       available: raw.status !== 'inactive',
