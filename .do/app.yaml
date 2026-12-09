@@ -1,15 +1,13 @@
 alerts:
   - rule: DEPLOYMENT_FAILED
   - rule: DOMAIN_FAILED
-  domains:
-  - domain: hameriaygi.am
-    type: PRIMARY
-    zone: hameriaygi.am
-  - domain: www.hameriaygi.am
-    type: PRIMARY
-    zone: hameriaygi.am
 features:
   - buildpack-stack=ubuntu-22
+domains:
+  - domain: hameriaygi.am
+    type: PRIMARY
+  - domain: www.hameriaygi.am
+    type: ALIAS
 maintenance: {}
 name: hameri-aygi
 region: fra
