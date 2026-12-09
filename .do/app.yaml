@@ -12,7 +12,7 @@ maintenance: {}
 name: hameri-aygi
 region: fra
 static_sites:
-  - build_command: test -f index.html
+  - build_command: test -f index.html && echo deploy-20261210-1
     catchall_document: index.html
     environment_slug: html
     git:
