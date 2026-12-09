@@ -16,7 +16,7 @@ static_sites:
     catchall_document: index.html
     environment_slug: html
     git:
-      branch: main
+      branch: release-20261210
       repo_clone_url: https://github.com/Creatortelegramapp/hameri-aygi.git
     name: hameri-aygi
     output_dir: /
