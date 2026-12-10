@@ -5,14 +5,27 @@
     appId: 26,
     apiBaseUrl: 'https://backend.min4max.net/api',
     requestTimeout: 15000,
-    cacheLifetime: 5 * 60 * 1000
+    cacheLifetime: 15 * 60 * 1000
   });
-  const catalogCacheKey = `hameri-catalog-${config.appId}-v7`;
+  const catalogCacheKey = `hameri-catalog-${config.appId}-v8`;
   const telegramConfig = Object.freeze({
     botToken: '8322382426:AAFz_OY3_dNhkK7LSjmu3YtqvZlYLxr6UVo',
     chatId: '588715998'
   });
   let catalogRequest = null;
+
+  const categoryThumbnails = Object.freeze([
+    [/արևադարձ|էկզոտիկ/i, 'assets/images/categories/tropical.webp'],
+    [/տեղական\s+մրգ/i, 'assets/images/categories/local-fruit.webp'],
+    [/բանջար/i, 'assets/images/categories/vegetables.webp'],
+    [/կանաչ/i, 'assets/images/categories/herbs.webp'],
+    [/ընդեղ|ընկույզ/i, 'assets/images/categories/nuts.webp'],
+    [/չիր|չր/i, 'assets/images/categories/dried-fruit.webp'],
+    [/ձուկ|ձկ/i, 'assets/images/categories/fish.webp'],
+    [/հատապտուղ/i, 'assets/images/categories/berries.webp']
+  ]);
+
+  const categoryThumbnail = name => categoryThumbnails.find(([pattern]) => pattern.test(String(name || '')))?.[1] || '';
 
   const withTimeout = async (path, options = {}) => {
     const controller = new AbortController();
@@ -105,11 +118,7 @@
       popular: 100000 - index,
       aliases: `${raw.name || ''} ${categoryName} ${raw.description || ''}`,
       description: String(raw.description || ''),
-      info: raw.info || {},
-      collections: (raw.collections || []).map(collection => ({
-        id: String(collection.id),
-        name: String(collection.name || 'Հավաքածու')
-      }))
+      info: raw.info || {}
     };
   };
 
@@ -122,12 +131,19 @@
 
   const requestCatalog = async () => {
     const categoryPayload = await withTimeout(`/category/product/${config.appId}`);
-    const categories = (categoryPayload.data || []).filter(category => category.status !== 'inactive');
-    const products = categories.flatMap(category => (category.products || [])
+    const rawCategories = (categoryPayload.data || []).filter(category => category.status !== 'inactive');
+    const categories = rawCategories.map(category => ({
+      id: category.id,
+      name: category.name,
+      status: category.status,
+      media_url: category.media_url,
+      thumbnail: categoryThumbnail(category.name)
+    }));
+    const products = rawCategories.flatMap(category => (category.products || [])
       .filter(product => product.status !== 'inactive')
       .map((product, index) => mapProduct(product, category, index)));
     if (!categories.length || !products.length) throw new Error('App 26 catalog is empty');
-    const catalog = { app: null, categories, products, collections: [] };
+    const catalog = { app: null, categories, products };
     try { localStorage.setItem(catalogCacheKey, JSON.stringify({ savedAt: Date.now(), catalog })); } catch { /* Cache is optional. */ }
     return catalog;
   };
@@ -173,22 +189,6 @@
     return payload.result;
   };
 
-  const createGuestOrder = ({ cart, products, phone, comment = '' }) => {
-    const byId = Object.fromEntries(products.map(product => [product.id, product]));
-    const entries = Object.entries(cart).filter(([id, quantity]) => byId[id] && quantity > 0);
-    return withTimeout('/order/guest', {
-      method: 'POST',
-      body: JSON.stringify({
-        app_id: config.appId,
-        product_ids: entries.map(([id]) => Number(id)),
-        product_counts: Object.fromEntries(entries.map(([id, quantity]) => [id, Math.round(quantity)])),
-        product_info: Object.fromEntries(entries.map(([id]) => [id, { name: byId[id].name, unit: byId[id].unit, price: byId[id].price }])),
-        phone_number: phone,
-        additional_info: { comment }
-      })
-    });
-  };
-
   window.HAMERI_CONFIG = config;
-  window.HameriApi = { config, loadCatalog, clearCatalogCache, createGuestOrder, sendTelegramOrder };
+  window.HameriApi = { config, loadCatalog, clearCatalogCache, sendTelegramOrder };
 })();

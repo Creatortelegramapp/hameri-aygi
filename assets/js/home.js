@@ -64,11 +64,11 @@
   function renderCategories(categories) {
     const grid = qs('.category-grid');
     if (!grid) return;
-    const renderSet = duplicate => categories.map(category => {
-      const product = category.products?.find(item => item.status === 'active');
+    const renderSet = duplicate => categories.map((category, index) => {
       const categoryImage = Array.isArray(category.media_url) ? category.media_url[0] : category.media_url;
-      const image = categoryImage || product?.media_urls?.[0] || 'assets/images/optimized/fresh-basket-360.webp';
-      return `<button class="category-card" type="button" data-shop-category="${escapeHtml(category.name)}"${duplicate ? ' tabindex="-1"' : ''}><img src="${escapeHtml(image)}" width="480" height="320" alt="${duplicate ? '' : escapeHtml(category.name)}"><b>${escapeHtml(category.name)}</b></button>`;
+      const image = category.thumbnail || categoryImage || 'assets/images/optimized/fresh-basket-360.webp';
+      const loading = !duplicate && index < 4 ? 'eager' : 'lazy';
+      return `<button class="category-card" type="button" data-shop-category="${escapeHtml(category.name)}"${duplicate ? ' tabindex="-1"' : ''}><img src="${escapeHtml(image)}" width="320" height="240" alt="${duplicate ? '' : escapeHtml(category.name)}" loading="${loading}" decoding="async"><b>${escapeHtml(category.name)}</b></button>`;
     }).join('');
     grid.innerHTML = `<div class="category-track"><div class="category-set">${renderSet(false)}</div><div class="category-set" aria-hidden="true">${renderSet(true)}</div></div>`;
   }
@@ -87,7 +87,7 @@
     const products = [...representatives, ...catalogProducts.filter(product => product.available && !representativeIds.has(product.id))].slice(0, 8);
     grid.innerHTML = products.map(product => {
       const href = 'shop.html?all=1';
-      return `<article class="product-card home-product-card"><a class="product-media" href="${href}" aria-label="${escapeHtml(product.name)}"><img src="${escapeHtml(product.image || 'assets/images/optimized/fresh-basket-360.webp')}" width="600" height="600" alt="${escapeHtml(product.name)}" loading="lazy"></a><div class="product-body"><h3 title="${escapeHtml(product.name)}">${escapeHtml(product.name)}</h3><div class="product-meta">${escapeHtml(measureLabel(product))}</div><div class="price-row"><b>${formatPrice(product.price)}</b></div><a class="home-product-cta" href="${href}">Ընտրել</a></div></article>`;
+      return `<article class="product-card home-product-card"><a class="product-media" href="${href}" aria-label="${escapeHtml(product.name)}"><img src="${escapeHtml(product.image || 'assets/images/optimized/fresh-basket-360.webp')}" width="600" height="600" alt="${escapeHtml(product.name)}" loading="lazy" decoding="async"></a><div class="product-body"><h3 title="${escapeHtml(product.name)}">${escapeHtml(product.name)}</h3><div class="product-meta">${escapeHtml(measureLabel(product))}</div><div class="price-row"><b>${formatPrice(product.price)}</b></div><a class="home-product-cta" href="${href}">Ընտրել</a></div></article>`;
     }).join('');
   }
 
