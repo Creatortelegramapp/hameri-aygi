@@ -12,12 +12,13 @@ maintenance: {}
 name: hameri-aygi
 region: fra
 static_sites:
-  - build_command: test -f index.html && echo deploy-20261211-1
+  - build_command: test -f index.html && echo deploy-20261211-2
     catchall_document: index.html
     environment_slug: html
-    git:
-      branch: release-20261210
-      repo_clone_url: https://github.com/Creatortelegramapp/hameri-aygi.git
+    github:
+      branch: main
+      deploy_on_push: true
+      repo: Creatortelegramapp/hameri-aygi
     name: hameri-aygi
     output_dir: /
     source_dir: /
